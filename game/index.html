@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harvest Haven — a cozy gardening game</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: "Segoe UI", system-ui, sans-serif; background: #2e4a2f; color: #22301f; }
+  #app { max-width: 1280px; margin: 0 auto; padding: 8px 12px; }
+  header { display: flex; align-items: center; gap: 14px; background: #fff8e1; border-radius: 12px; padding: 8px 14px; }
+  header h1 { font-size: 24px; white-space: nowrap; }
+  header h1 small { font-size: 12px; color: #6d7c5e; display: block; }
+  #dayLabel { font-weight: 700; font-size: 15px; white-space: nowrap; }
+  #weatherLabel { font-size: 14px; white-space: nowrap; }
+  #calendar { display: flex; gap: 2px; flex: 1; min-width: 0; }
+  .cal-day { flex: 1; text-align: center; font-size: 13px; background: #e8f5d8; border-radius: 5px; padding: 3px 0; opacity: .75; }
+  .cal-day.today { background: #ffd54f; outline: 2px solid #ff8f00; opacity: 1; font-weight: 700; }
+  .cal-day.past { opacity: .45; }
+  #coins { font-size: 20px; font-weight: 800; white-space: nowrap; }
+  #muteBtn { border: 1px solid #c8b88a; background: #fff; border-radius: 8px; padding: 6px 10px; cursor: pointer; }
+  main { display: flex; gap: 12px; margin-top: 10px; }
+  #gardenWrap { background: #7cb342; border-radius: 12px; padding: 8px; }
+  #garden { display: block; border-radius: 8px; cursor: pointer; }
+  #hint { color: #f1f8e9; font-size: 13px; min-height: 18px; margin-top: 4px; text-align: center; }
+  aside { flex: 1; display: flex; flex-direction: column; gap: 10px; min-width: 300px; }
+  .panel { background: #fff8e1; border-radius: 12px; padding: 10px 12px; }
+  .panel h2 { font-size: 15px; margin-bottom: 6px; }
+  .inv-row { display: flex; align-items: center; gap: 8px; padding: 3px 0; font-size: 14px; }
+  .inv-name { flex: 1; }
+  .inv-count { color: #555; font-size: 13px; }
+  .buy-btn { border: 1px solid #a1887f; background: #fff; border-radius: 7px; padding: 3px 8px; cursor: pointer; font-size: 13px; }
+  .buy-btn:hover { background: #ffecb3; }
+  #sellBtn { width: 100%; margin-top: 6px; border: none; background: #43a047; color: #fff; font-weight: 700; border-radius: 8px; padding: 8px; cursor: pointer; font-size: 15px; }
+  #sellBtn:hover { background: #388e3c; }
+  #special { font-size: 13px; color: #e65100; font-weight: 700; margin-top: 4px; }
+  #stats { font-size: 13px; color: #33691e; margin-top: 4px; }
+  #tools { display: flex; flex-wrap: wrap; gap: 6px; }
+  .tool-btn { border: 2px solid #a5d6a7; background: #fff; border-radius: 8px; padding: 6px 10px; cursor: pointer; font-size: 13px; }
+  .tool-btn.active { background: #66bb6a; color: #fff; border-color: #2e7d32; font-weight: 700; }
+  #toolHint { font-size: 13px; color: #4e342e; margin-top: 6px; min-height: 18px; }
+  #log { font-size: 12.5px; color: #5d4037; }
+  .log-line { padding: 1px 0; }
+  footer { display: flex; gap: 10px; margin-top: 10px; align-items: center; }
+  footer button { border: none; border-radius: 9px; padding: 10px 16px; font-size: 15px; font-weight: 700; cursor: pointer; }
+  #endDayBtn { background: #ff8f00; color: #fff; flex: 1; }
+  #endDayBtn:hover { background: #ef6c00; }
+  #restartBtn { background: #fff8e1; color: #5d4037; }
+  #keys { color: #c8e6c9; font-size: 12px; }
+  #modal { position: fixed; inset: 0; background: rgba(0,0,0,.55); display: flex; align-items: center; justify-content: center; z-index: 10; }
+  #modal.hidden { display: none; }
+  #modalCard { background: #fffde7; border-radius: 16px; padding: 24px 28px; max-width: 480px; text-align: center; }
+  #modalTitle { font-size: 22px; margin-bottom: 10px; }
+  .modal-line { font-size: 15px; padding: 3px 0; }
+  #modalBtn { margin-top: 14px; border: none; background: #43a047; color: #fff; font-weight: 700; border-radius: 9px; padding: 10px 22px; font-size: 16px; cursor: pointer; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <h1>🌱 Harvest Haven<small>a cozy gardening game</small></h1>
+    <span id="dayLabel">Day 1 / 30 · Spring</span>
+    <span id="weatherLabel">☀️ Sunny</span>
+    <div id="calendar" title="Season calendar — each day's Special crop sells +50%"></div>
+    <span id="coins">🪙 60</span>
+    <button id="muteBtn" type="button">🔊 Sound</button>
+  </header>
+  <main>
+    <div id="gardenWrap">
+      <canvas id="garden" width="702" height="474"></canvas>
+      <div id="hint"></div>
+    </div>
+    <aside>
+      <section class="panel">
+        <h2>🎒 Seed Inventory <span style="font-weight:400;font-size:12px;color:#777">(click Buy, or press 1–4)</span></h2>
+        <div id="seeds"></div>
+        <div id="special"></div>
+        <div id="stats"></div>
+      </section>
+      <section class="panel">
+        <h2>🧺 Harvest Basket</h2>
+        <div id="harvest"></div>
+        <button id="sellBtn" type="button">Sell basket (empty)</button>
+      </section>
+      <section class="panel">
+        <h2>🧰 Tools</h2>
+        <div id="tools"></div>
+        <div id="toolHint"></div>
+      </section>
+      <section class="panel">
+        <h2>📜 Garden Log</h2>
+        <div id="log"></div>
+      </section>
+    </aside>
+  </main>
+  <footer>
+    <button id="endDayBtn" type="button">🌙 End Day (Space)</button>
+    <button id="restartBtn" type="button">↻ Restart (R)</button>
+    <span id="keys">Keys: 1–4 seeds · W water · H harvest · Space end day · M mute</span>
+  </footer>
+</div>
+<div id="modal" class="hidden">
+  <div id="modalCard">
+    <div id="modalTitle"></div>
+    <div id="modalBody"></div>
+    <button id="modalBtn" type="button">Continue</button>
+  </div>
+</div>
+<script type="module" src="./src/main.js"></script>
+</body>
+</html>
